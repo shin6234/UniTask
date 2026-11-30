@@ -1,36 +1,124 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:unitask/main.dart';
 
+Future<void> _pumpApp(
+  WidgetTester tester, {
+  List<Map<String, dynamic>> assignments = const [],
+  List<Map<String, dynamic>> exams = const [],
+}) async {
+  SharedPreferences.setMockInitialValues({
+    'unitask_assignments_v1': jsonEncode(assignments),
+    'unitask_schedules_v1': jsonEncode([]),
+    'unitask_exams_v1': jsonEncode(exams),
+  });
+  await tester.pumpWidget(const UniTaskApp());
+  await tester.pumpAndSettle();
+}
+
+Map<String, dynamic> _assignment(String title, DateTime date) => {
+      'id': 'assignment-$title',
+      'title': title,
+      'subject': '웹프로그래밍',
+      'dueDate': date.toIso8601String(),
+      'description': '',
+      'isCompleted': false,
+      'completedAt': null,
+    };
+
+Map<String, dynamic> _exam(String title, DateTime date) => {
+      'id': 'exam-$title',
+      'title': title,
+      'subject': '웹프로그래밍',
+      'date': date.toIso8601String(),
+      'startMinutes': 540,
+      'endMinutes': 600,
+      'description': '',
+      'isCompleted': false,
+    };
+
 void main() {
-  testWidgets('홈 화면에 UniTask 핵심 영역이 표시된다', (tester) async {
-    await tester.pumpWidget(const UniTaskApp());
+  TestWidgetsFlutterBinding.ensureInitialized();
 
-    expect(find.text('UniTask'), findsOneWidget);
-    expect(find.text('오늘의 일정'), findsOneWidget);
-    expect(find.text('마감 임박 과제'), findsOneWidget);
-    expect(find.text('시험까지 남은 기간'), findsOneWidget);
+  testWidgets('하단 네비게이션의 네 화면으로 이동할 수 있다', (tester) async {
+    await _pumpApp(tester);
+
+    final navigationBar = find.byType(NavigationBar);
+    expect(navigationBar, findsOneWidget);
+    expect(
+      find.descendant(
+        of: navigationBar,
+        matching: find.byType(NavigationDestination),
+      ),
+      findsNWidgets(4),
+    );
+
+    const destinations = <(String, int)>[
+      ('일정', 0),
+      ('홈', 1),
+      ('과제', 2),
+      ('시험', 3),
+    ];
+
+    for (final destination in destinations) {
+      final label = find.descendant(
+        of: navigationBar,
+        matching: find.text(destination.$1),
+      );
+      expect(label, findsOneWidget);
+      await tester.tap(label);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<NavigationBar>(navigationBar).selectedIndex,
+        destination.$2,
+      );
+    }
   });
 
-  testWidgets('하단 과제 탭을 누르면 과제 관리 화면으로 이동한다',
+  testWidgets('오늘 마감 과제와 오늘 시험이 일정 화면에 자동 표시된다',
       (tester) async {
-    await tester.pumpWidget(const UniTaskApp());
+    final today = DateTime.now();
+    final date = DateTime(today.year, today.month, today.day);
 
-    await tester.tap(find.text('과제'));
+    await _pumpApp(
+      tester,
+      assignments: [_assignment('오늘 제출 과제 테스트', date)],
+      exams: [_exam('오늘 시험 테스트', date)],
+    );
+
+    final navigationBar = find.byType(NavigationBar);
+    await tester.tap(find.descendant(
+      of: navigationBar,
+      matching: find.text('일정'),
+    ));
     await tester.pumpAndSettle();
 
-    expect(find.text('과제 관리'), findsOneWidget);
-    expect(find.text('앱 프로그래밍 기획서'), findsOneWidget);
+    expect(find.text('오늘 제출 과제 테스트'), findsOneWidget);
+    expect(find.text('오늘 시험 테스트'), findsOneWidget);
   });
 
-  testWidgets('일정 화면에서 주간 구간 선택 컨트롤을 표시한다',
+  testWidgets('다른 날짜에 등록된 과제와 시험도 해당 주간 일정에 표시된다',
       (tester) async {
-    await tester.pumpWidget(const UniTaskApp());
+    final today = DateTime.now();
+    final anotherDate = DateTime(today.year, today.month, today.day)
+        .add(const Duration(days: 2));
 
-    await tester.tap(find.text('일정'));
+    await _pumpApp(
+      tester,
+      assignments: [_assignment('다른 날짜 과제 테스트', anotherDate)],
+      exams: [_exam('다른 날짜 시험 테스트', anotherDate)],
+    );
+
+    final navigationBar = find.byType(NavigationBar);
+    await tester.tap(find.descendant(
+      of: navigationBar,
+      matching: find.text('일정'),
+    ));
     await tester.pumpAndSettle();
 
-    expect(find.text('전체 일정'), findsOneWidget);
-    expect(find.text('오늘부터 7일'), findsOneWidget);
-    expect(find.text('다음 7일'), findsOneWidget);
+    expect(find.text('다른 날짜 과제 테스트'), findsOneWidget);
+    expect(find.text('다른 날짜 시험 테스트'), findsOneWidget);
   });
 }

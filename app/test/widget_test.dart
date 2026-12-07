@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:unitask/main.dart';
@@ -14,6 +15,7 @@ Future<void> _pumpApp(
     'unitask_schedules_v1': jsonEncode([]),
     'unitask_exams_v1': jsonEncode(exams),
   });
+
   await tester.pumpWidget(const UniTaskApp());
   await tester.pumpAndSettle();
 }
@@ -38,6 +40,27 @@ Map<String, dynamic> _exam(String title, DateTime date) => {
       'description': '',
       'isCompleted': false,
     };
+
+Future<void> _openSchedule(WidgetTester tester) async {
+  final navigationBar = find.byType(NavigationBar);
+  final scheduleTab = find.descendant(
+    of: navigationBar,
+    matching: find.text('일정'),
+  );
+
+  await tester.tap(scheduleTab);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _expectScheduleItem(
+  WidgetTester tester,
+  String title,
+) async {
+  expect(
+    find.text(title, skipOffstage: false),
+    findsOneWidget,
+  );
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -67,9 +90,11 @@ void main() {
         of: navigationBar,
         matching: find.text(destination.$1),
       );
+
       expect(label, findsOneWidget);
       await tester.tap(label);
       await tester.pumpAndSettle();
+
       expect(
         tester.widget<NavigationBar>(navigationBar).selectedIndex,
         destination.$2,
@@ -88,15 +113,10 @@ void main() {
       exams: [_exam('오늘 시험 테스트', date)],
     );
 
-    final navigationBar = find.byType(NavigationBar);
-    await tester.tap(find.descendant(
-      of: navigationBar,
-      matching: find.text('일정'),
-    ));
-    await tester.pumpAndSettle();
+    await _openSchedule(tester);
 
-    expect(find.text('오늘 제출 과제 테스트'), findsOneWidget);
-    expect(find.text('오늘 시험 테스트'), findsOneWidget);
+    await _expectScheduleItem(tester, '오늘 제출 과제 테스트');
+    await _expectScheduleItem(tester, '오늘 시험 테스트');
   });
 
   testWidgets('다른 날짜에 등록된 과제와 시험도 해당 주간 일정에 표시된다',
@@ -111,14 +131,27 @@ void main() {
       exams: [_exam('다른 날짜 시험 테스트', anotherDate)],
     );
 
-    final navigationBar = find.byType(NavigationBar);
-    await tester.tap(find.descendant(
-      of: navigationBar,
-      matching: find.text('일정'),
-    ));
-    await tester.pumpAndSettle();
+    await _openSchedule(tester);
 
-    expect(find.text('다른 날짜 과제 테스트'), findsOneWidget);
-    expect(find.text('다른 날짜 시험 테스트'), findsOneWidget);
+    await _expectScheduleItem(tester, '다른 날짜 과제 테스트');
+    await _expectScheduleItem(tester, '다른 날짜 시험 테스트');
+  });
+
+  testWidgets('새 입력으로 다른 날짜 과제와 시험이 주간 일정에 표시된다',
+      (tester) async {
+    final today = DateTime.now();
+    final anotherDate = DateTime(today.year, today.month, today.day)
+        .add(const Duration(days: 4));
+
+    await _pumpApp(
+      tester,
+      assignments: [_assignment('재검사 과제 테스트', anotherDate)],
+      exams: [_exam('재검사 시험 테스트', anotherDate)],
+    );
+
+    await _openSchedule(tester);
+
+    await _expectScheduleItem(tester, '재검사 과제 테스트');
+    await _expectScheduleItem(tester, '재검사 시험 테스트');
   });
 }

@@ -1,0 +1,19 @@
+﻿# UniTask generated files and local IDE files
+**/.dart_tool/
+**/build/
+**/.flutter-plugins-dependencies
+**/.pub-cache/
+**/.idea/
+**/*.iml
+
+# Local backups and previous source versions
+**/*.bak
+**/*.backup
+**/*backup*.dart
+**/main_before_v*.dart
+
+# Local diagnostic-only test
+**/diagnostic_debug.dart
+
+# OS files
+**/.DS_Store

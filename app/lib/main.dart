@@ -422,44 +422,42 @@ class _MainNavigationState extends State<MainNavigation> {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            // 실제 휴대폰에서는 화면 너비를 그대로 사용하고,
-            // 태블릿·PC 미리보기에서는 콘텐츠가 과도하게 늘어나지 않게 합니다.
             constraints: const BoxConstraints(maxWidth: 640),
             child: pages[selectedIndex],
           ),
         ),
       ),
-      bottomNavigationBar: Container(
-        color: Colors.white,
+      bottomNavigationBar: SizedBox(
+        height: 80,
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 640),
             child: NavigationBar(
-        selectedIndex: selectedIndex,
-        onDestinationSelected: (value) =>
-            setState(() => selectedIndex = value),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.calendar_month_outlined),
-            selectedIcon: Icon(Icons.calendar_month),
-            label: '일정',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: '홈',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.checklist_outlined),
-            selectedIcon: Icon(Icons.checklist),
-            label: '과제',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.school_outlined),
-            selectedIcon: Icon(Icons.school),
-            label: '시험',
-          ),
-        ],
+              selectedIndex: selectedIndex,
+              onDestinationSelected: (value) =>
+                  setState(() => selectedIndex = value),
+              destinations: const [
+                NavigationDestination(
+                  icon: Icon(Icons.calendar_month_outlined),
+                  selectedIcon: Icon(Icons.calendar_month),
+                  label: '일정',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.home_outlined),
+                  selectedIcon: Icon(Icons.home),
+                  label: '홈',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.checklist_outlined),
+                  selectedIcon: Icon(Icons.checklist),
+                  label: '과제',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.school_outlined),
+                  selectedIcon: Icon(Icons.school),
+                  label: '시험',
+                ),
+              ],
             ),
           ),
         ),
@@ -1097,11 +1095,7 @@ class _SchedulePageState extends State<SchedulePage> {
   Widget build(BuildContext context) {
     final firstDay = DateTime(currentMonth.year, currentMonth.month, 1);
     final gridStart = firstDay.subtract(Duration(days: firstDay.weekday - 1));
-    final monthEntries = _entries
-        .where((entry) =>
-            entry.date.year == currentMonth.year &&
-            entry.date.month == currentMonth.month)
-        .toList();
+
     final weekDates =
         List.generate(7, (index) => selectedDate.add(Duration(days: index)));
     const weekdays = ['월', '화', '수', '목', '금', '토', '일'];
@@ -2272,10 +2266,3 @@ TimeOfDay _minutesToTime(int minutes) =>
 
 String _timeLabel(int minutes) =>
     '${(minutes ~/ 60).toString().padLeft(2, '0')}:${(minutes % 60).toString().padLeft(2, '0')}';
-
-String _dueLabel(DateTime date) {
-  final days = _dateOnly(date).difference(_dateOnly(DateTime.now())).inDays;
-  if (days == 0) return 'D-Day';
-  if (days > 0) return 'D-$days';
-  return 'D+${days.abs()}';
-}
